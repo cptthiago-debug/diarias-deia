@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — 16/12/2026
+- Ajudante: na diária, nome da ajudante e quanto pagou (entra como gasto); nos Gastos, tipo "Ajudante" com nome; quadro "Ajudantes no mês" com o total de cada uma.
+- Mais de um trabalho no mesmo dia: horário opcional, dia mostra a quantidade (2x, 3x), lista em ordem de horário e o total do dia.
+- Mensagem de cobrança mais educada, em inglês, com datas por extenso, e que pode ser mudada antes de enviar.
+- Ajustes para a tela do iPhone 18 Pro (Dynamic Island, barra de baixo, sem rolagem para os lados, sem zoom ao tocar).
+
 ## 1.0.0 — 16/12/2026
 - Primeira versão, a partir do Minhas Diárias 1.2.0: dólar, nome fixo "Deia", cores rosa, aba de gastos do mês
   (com gasto que se repete todo mês), resumo com gastos, cobrança em inglês por SMS ou WhatsApp.

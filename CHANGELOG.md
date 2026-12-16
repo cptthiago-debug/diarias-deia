@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 — 16/12/2026
+- Dia fixo com frequência: toda semana, a cada 2 semanas (biweekly) ou a cada 4 semanas, contando a partir do "Começa em".
+- Backup inicial da Deia (26 clientes, 2 fixos semanais e 24 quinzenais) gerado fora do repositório.
+
 ## 1.1.0 — 16/12/2026
 - Ajudante: na diária, nome da ajudante e quanto pagou (entra como gasto); nos Gastos, tipo "Ajudante" com nome; quadro "Ajudantes no mês" com o total de cada uma.
 - Mais de um trabalho no mesmo dia: horário opcional, dia mostra a quantidade (2x, 3x), lista em ordem de horário e o total do dia.

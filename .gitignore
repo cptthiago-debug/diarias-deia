@@ -1,0 +1,4 @@
+# dados pessoais: nunca vão para o GitHub (repositório público)
+*.json
+!manifest.json
+*.pdf

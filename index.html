@@ -211,6 +211,11 @@ function aReceber(x){return Math.max(0,(x.valor||0)-(x.desconto||0))}   // dinhe
 function liquido(x){return (x.valor||0)-(x.despesa||0)-(x.ajudanteValor||0)}                // o que sobra pra ela
 
 /* ============ Dias fixos ============ */
+/* fixo "a cada 2 (ou 4) semanas": só vale nas semanas certas, contando da semana do início (semana começa na segunda) */
+function inicioSemana(s){const d=strD(s); const k=(d.getDay()+6)%7; d.setDate(d.getDate()-k); return d}
+function semanaDoFixo(f,s){ const n=f.semanas||1; if(n<=1) return true;
+  const sem=Math.round((inicioSemana(s)-inicioSemana(f.inicio))/(7*864e5)); return sem>=0 && sem%n===0 }
+function freqTxt(f){const n=f.semanas||1; return n===1?"toda semana":n===2?"a cada 2 semanas":"a cada "+n+" semanas"}
 function gerarFixos(ate){
   let mudou=false;
   for(const f of D.fixos){
@@ -221,6 +226,7 @@ function gerarFixos(ate){
     if(ini>fim) continue;
     for(let s=ini; s<=fim; s=somaDias(s,1)){
       if(!f.dias.includes(strD(s).getDay())) continue;
+      if(!semanaDoFixo(f,s)) continue;
       if(D.diarias.some(x=>x.fixoId===f.id && x.data===s)) continue;
       D.diarias.push({id:uid(),data:s,patroaId:f.patroaId,valor:f.valor,despesa:f.despesa||0,desconto:0,nota:"",status:"agendada",fixoId:f.id});
     }
@@ -363,7 +369,7 @@ function cartaoDiaria(x, comData){
   if(x.despesa) det.push("Gastei "+R(x.despesa));
   if(x.desconto) det.push("Desconto "+R(x.desconto));
   if(x.desconto && x.status!=="cancelada") det.push("Dinheiro: "+R(aReceber(x)));
-  if(x.fixoId) det.push("dia fixo");
+  if(x.fixoId){ const f=D.fixos.find(y=>y.id===x.fixoId); det.push("fixo"+(f&&(f.semanas||1)>1?", "+freqTxt(f):"")); }
   let bt="";
   if(x.status==="agendada") bt=`<button class="btn" data-ac="feita" data-id="${x.id}">✓ Fui</button><button class="btn cinza" data-ac="cancelada" data-id="${x.id}">✕ Não fui</button>`;
   else if(x.status==="feita") bt=`<button class="btn" style="background:var(--pago)" data-ac="paga" data-id="${x.id}">💵 Recebi</button>`;
@@ -870,7 +876,7 @@ function telaMais(){
   <div class="cartao">
     <div class="titulo">📌 Dias fixos</div>
     <p class="dica">Ex.: toda segunda e terça na Jennifer, US$ 150. O app já deixa esses dias marcados no calendário.</p>
-    ${fx.length?fx.map(f=>`<div class="item"><div><div class="q">${esc(nomeP(f.patroaId))}</div><div class="det" style="margin:0">${f.dias.slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>SEMANA[d]).join(", ")} · ${R(f.valor)}${f.despesa?" · gasto "+R(f.despesa):""}</div></div><button class="btn peq sec" data-fx="${f.id}">Mudar</button></div>`).join(""):`<div class="vazio-msg">Nenhum dia fixo.</div>`}
+    ${fx.length?fx.map(f=>`<div class="item"><div><div class="q">${esc(nomeP(f.patroaId))}</div><div class="det" style="margin:0">${f.dias.slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>SEMANA[d]).join(", ")} · ${freqTxt(f)} · ${R(f.valor)}${f.despesa?" · gasto "+R(f.despesa):""}</div></div><button class="btn peq sec" data-fx="${f.id}">Mudar</button></div>`).join(""):`<div class="vazio-msg">Nenhum dia fixo.</div>`}
     <button class="btn larg" id="novoFixo" style="margin-top:10px">＋ Novo dia fixo</button>
   </div>
   <div class="cartao">
@@ -892,7 +898,7 @@ function telaMais(){
     <b>Android:</b> no Chrome, toque nos <b>3 pontinhos</b> → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>
     <button class="btn larg sec" id="instalar" style="display:${promptInstalar?"":"none"}">Instalar agora</button>
   </div>
-  <p class="dica" style="text-align:center">Diárias da Deia · versão 1.1.0</p>`;
+  <p class="dica" style="text-align:center">Diárias da Deia · versão 1.2.0</p>`;
   $$("[data-fx]").forEach(b=>b.onclick=()=>formFixo(D.fixos.find(f=>f.id===b.dataset.fx)));
   $$("[data-pt]").forEach(b=>b.onclick=()=>formPatroa(patroa(b.dataset.pt)));
   $("#novoFixo").onclick=()=>formFixo(null);
@@ -932,13 +938,16 @@ function formFixo(f){
     <label class="campo">Cliente</label><select class="ent" id="xPat">${opcoesPatroa(f.patroaId)}</select>
     <label class="campo">Quais dias da semana?</label>
     <div class="chips">${ordem.map(d=>`<button type="button" class="chip ${f.dias.includes(d)?"on":""}" data-d="${d}">${SEMANA[d]}</button>`).join("")}</div>
+    <label class="campo">Com que frequência?</label>
+    <div class="status-op">${[[1,"Toda semana"],[2,"A cada 2 semanas"],[4,"A cada 4 semanas"]].map(o=>`<button type="button" class="cat ${(f.semanas||1)===o[0]?"on":""}" data-sem="${o[0]}">${o[1]}</button>`).join("")}</div>
     <label class="campo">Valor da diária (US$)</label><input class="ent" id="xVal" inputmode="decimal" value="${valTxt(f.valor)}" placeholder="Ex.: 150">
     <label class="campo">Gasto nesta casa (US$)</label><input class="ent" id="xDesp" inputmode="decimal" value="${valTxt(f.despesa)}" placeholder="Ex.: 10">
     <label class="campo">Começa em</label><input class="ent" type="date" id="xIni" value="${f.inicio}">
-    <p class="dica">Os dias ficam marcados no calendário. Quando você for, toque em <b>✓ Fui</b>. Se não for, <b>✕ Não fui</b>.</p>
+    <p class="dica">Os dias ficam marcados no calendário. Quando você for, toque em <b>✓ Fui</b>. Se não for, <b>✕ Não fui</b>.<br>A cada 2 semanas: coloque em <b>Começa em</b> o dia da próxima limpeza, e o app marca de 2 em 2 semanas a partir dele.</p>
     <div style="height:8px"></div><button class="btn larg" id="xSalvar">Salvar</button>
     ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="xApagar">Parar este dia fixo</button>`}`,(corpo)=>{
     escolherPatroaNova($("#xPat",corpo),p=>{ if(p){ if(p.valor&&!num($("#xVal",corpo).value)) $("#xVal",corpo).value=valTxt(p.valor); if(p.despesa&&!num($("#xDesp",corpo).value)) $("#xDesp",corpo).value=valTxt(p.despesa);} });
+    $$("[data-sem]",corpo).forEach(b=>b.onclick=()=>{f.semanas=+b.dataset.sem; $$("[data-sem]",corpo).forEach(o=>o.classList.toggle("on",o===b))});
     $$(".chip",corpo).forEach(b=>b.onclick=()=>{const d=+b.dataset.d; const i=f.dias.indexOf(d); if(i>=0)f.dias.splice(i,1); else f.dias.push(d); b.classList.toggle("on")});
     $("#xSalvar",corpo).onclick=()=>{
       const pid=$("#xPat",corpo).value; if(!pid||pid==="__nova"){toast("Escolha o cliente");return}

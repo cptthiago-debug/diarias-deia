@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir mesmo sem internet.
-const VERSAO = "deia-1.1.0";
+const VERSAO = "deia-1.2.0";
 const ARQS = ["./", "index.html", "manifest.json", "icone-192.png", "icone-512.png", "icone-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQS))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

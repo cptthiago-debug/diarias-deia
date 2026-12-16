@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diárias da Deia</title>
+<meta name="theme-color" content="#fce7f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deia">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<style>
+:root{
+  --verde:#db2777; --verde-claro:#fce7f3; --cab:#fce7f3; --cab-texto:#9d174d;
+  --pago:#15803d; --pago-bg:#dcfce7;
+  --feita:#c2410c; --feita-bg:#ffedd5;
+  --marc:#7c3aed; --marc-bg:#ede9fe;
+  --canc:#6b7280; --canc-bg:#f3f4f6;
+  --texto:#1f2937; --suave:#6b4a5a; --borda:#f3cfe0; --fundo:#fff7fb;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--fundo);color:var(--texto);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:19px;line-height:1.35}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--cab);color:var(--cab-texto);border-bottom:1px solid #f9c6dd;
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px}
+header h1{font-size:22px;margin:0;flex:1;font-weight:700}
+main{padding:12px 12px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav.abas{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#fff;border-top:1px solid var(--borda);
+  display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.abas button{flex:1;border:0;background:none;padding:10px 1px 12px;font-size:13px;color:var(--suave);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.abas button .ic{font-size:26px;line-height:1}
+nav.abas button.ativa{color:var(--verde);font-weight:700}
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:14px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;
+  padding:14px 16px;font-size:19px;font-weight:700;background:var(--verde);color:#fff;min-height:54px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--verde);border:2px solid var(--verde)}
+.btn.cinza{background:var(--canc-bg);color:var(--texto)}
+.btn.verm{background:#fee2e2;color:#b91c1c}
+.btn.larg{width:100%}
+.btn.peq{min-height:44px;padding:8px 12px;font-size:17px}
+.linha{display:flex;gap:8px;align-items:center}
+.linha>*{flex:1}
+label.campo{display:block;margin:12px 0 4px;font-weight:700;font-size:17px}
+input.ent,select.ent,textarea.ent{width:100%;padding:14px;border:2px solid var(--borda);border-radius:12px;background:#fff;font-size:20px}
+input.ent:focus,select.ent:focus,textarea.ent:focus{outline:none;border-color:var(--verde)}
+textarea.ent{min-height:90px;resize:vertical}
+.dica{color:var(--suave);font-size:16px;margin:4px 0}
+.titulo{font-size:22px;font-weight:800;margin:6px 0 10px}
+
+/* calendário */
+.mesnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.mesnav button{border:0;background:#fff;border:1px solid var(--borda);border-radius:12px;width:56px;height:52px;font-size:28px}
+.mesnav .nome{font-size:24px;font-weight:800;text-transform:capitalize;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .sem{text-align:center;font-weight:700;font-size:15px;color:var(--suave);padding:4px 0}
+.cal .sem.fds{color:#9ca3af}
+.dia{background:#fff;border:1px solid var(--borda);border-radius:10px;min-height:64px;padding:4px 2px;
+  display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative}
+.dia .n{font-size:22px;font-weight:700}
+.dia.fds{background:#fdf2f8}
+.dia.fds .n{color:#6b7280}
+.dia.vazio{visibility:hidden}
+.dia.hoje{outline:3px solid var(--verde);outline-offset:-2px}
+.dia .marcas{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:3px}
+.dia .m{width:12px;height:12px;border-radius:50%}
+.m.agendada{background:var(--marc)} .m.feita{background:var(--feita)} .m.paga{background:var(--pago)} .m.cancelada{background:#cbd5e1}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px;font-size:16px;color:var(--suave)}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda .m{display:inline-block;width:14px;height:14px;border-radius:50%}
+
+/* diária */
+.diaria{border-radius:14px;padding:12px;margin-bottom:10px;border:2px solid var(--borda);background:#fff}
+.diaria.agendada{border-color:#c4b5fd}
+.diaria.feita{border-color:#fdba74;background:#fffaf5}
+.diaria.paga{border-color:#86efac;background:#f7fef9}
+.diaria.cancelada{border-color:#e5e7eb;background:#f9fafb;color:var(--canc)}
+.diaria .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.diaria .quem{font-size:22px;font-weight:800}
+.diaria .valor{font-size:22px;font-weight:800;white-space:nowrap}
+.diaria.cancelada .quem,.diaria.cancelada .valor{text-decoration:line-through}
+.selo{display:inline-block;border-radius:999px;padding:3px 10px;font-size:15px;font-weight:700;margin-top:4px}
+.selo.agendada{background:var(--marc-bg);color:var(--marc)}
+.selo.feita{background:var(--feita-bg);color:var(--feita)}
+.selo.paga{background:var(--pago-bg);color:var(--pago)}
+.selo.cancelada{background:var(--canc-bg);color:var(--canc)}
+.det{font-size:16px;color:var(--suave);margin-top:6px}
+.nota{background:#fefce8;border-left:4px solid #eab308;padding:6px 10px;border-radius:6px;margin-top:8px;font-size:17px;white-space:pre-wrap}
+.acoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acoes .btn{flex:1;min-width:120px}
+
+/* resumo */
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{border-radius:14px;padding:12px;background:#fff;border:1px solid var(--borda)}
+.num .r{font-size:15px;color:var(--suave);font-weight:700}
+.num .v{font-size:25px;font-weight:800;margin-top:2px}
+.num.verde{background:var(--pago-bg);border-color:#86efac} .num.verde .v{color:var(--pago)}
+.num.laranja{background:var(--feita-bg);border-color:#fdba74} .num.laranja .v{color:var(--feita)}
+.num.azul{background:var(--marc-bg);border-color:#c4b5fd} .num.azul .v{color:var(--marc)}
+.num.rosa{background:#fce7f3;border-color:#f9a8d4} .num.rosa .v{color:#be185d}
+.status-op button.cat.on{border-color:var(--verde);background:#fce7f3;color:#9d174d}
+.num.grande{grid-column:span 2}
+.num.grande .v{font-size:32px}
+table.tab{width:100%;border-collapse:collapse;font-size:16px}
+table.tab th,table.tab td{padding:9px 6px;border-bottom:1px solid #e5e7eb;text-align:right}
+table.tab th:first-child,table.tab td:first-child{text-align:left}
+table.tab th{font-size:15px;color:var(--suave)}
+table.tab tr.total td{font-weight:800;border-top:2px solid var(--texto)}
+.seg{display:flex;background:#e5e7eb;border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:10px;font-size:18px;font-weight:700;color:var(--suave)}
+.seg button.ativa{background:#fff;color:var(--verde);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.deve{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e5e7eb}
+.deve:last-child{border-bottom:0}
+.deve .q{font-size:20px;font-weight:800}
+.deve .v{font-size:20px;font-weight:800;color:var(--feita)}
+
+/* folha (janela de baixo) */
+.fundo-folha{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.folha{background:var(--fundo);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;
+  padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.folha .cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.folha .cab h2{margin:0;font-size:23px}
+.fechar{border:0;background:#e5e7eb;border-radius:50%;width:46px;height:46px;font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--borda);background:#fff;border-radius:12px;padding:12px 0;width:calc(25% - 6px);font-size:18px;font-weight:700;text-align:center}
+.chip.on{border-color:var(--verde);background:var(--verde);color:#fff}
+.status-op{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status-op button{border:2px solid var(--borda);background:#fff;border-radius:12px;padding:12px 6px;font-size:17px;font-weight:700}
+.status-op button.on.agendada{border-color:var(--marc);background:var(--marc-bg);color:var(--marc)}
+.status-op button.on.feita{border-color:var(--feita);background:var(--feita-bg);color:var(--feita)}
+.status-op button.on.paga{border-color:var(--pago);background:var(--pago-bg);color:var(--pago)}
+.status-op button.on.cancelada{border-color:var(--canc);background:var(--canc-bg);color:var(--canc)}
+.aviso{background:#fef3c7;border:1px solid #fcd34d;border-radius:14px;padding:12px;margin-bottom:12px;font-size:17px}
+.vazio-msg{text-align:center;color:var(--suave);padding:18px 8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #e5e7eb}
+.item:last-child{border-bottom:0}
+.item .q{font-weight:800;font-size:20px}
+.barra{height:14px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-top:8px}
+.barra div{height:100%;background:var(--pago)}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;
+  border-radius:12px;z-index:50;font-size:18px;max-width:90%;text-align:center}
+.boasvindas{padding:28px 6px;text-align:center}
+.boasvindas .logo{font-size:72px}
+.boasvindas h2{font-size:28px;margin:8px 0}
+</style>
+</head>
+<body>
+<header><h1 id="cabTitulo">Diárias da Deia 🌸</h1></header>
+<main id="tela"></main>
+<nav class="abas" id="abas">
+  <button data-aba="cal"><span class="ic">📅</span>Calendário</button>
+  <button data-aba="res"><span class="ic">💰</span>Resumo</button>
+  <button data-aba="gas"><span class="ic">🚗</span>Gastos</button>
+  <button data-aba="com"><span class="ic">🛍️</span>Compras</button>
+  <button data-aba="mais"><span class="ic">⚙️</span>Mais</button>
+</nav>
+<div id="folhas"></div>
+
+<script>
+"use strict";
+/* ============ Dados ============ */
+const CHAVE = "diarias-deia-v1";
+const ST = {agendada:"Marcada", feita:"Feita – falta receber", paga:"Paga ✓", cancelada:"Não fui"};
+const SEMANA = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const SEMANA_LONGA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+let D = carregar();
+if(!D.nome) D.nome="Deia";
+function novo(){return {versao:1,nome:"Deia",criado:hojeStr(),patroas:[],fixos:[],diarias:[],compras:[],gastos:[],gastosFixos:[],ultimoBackup:null}}
+function carregar(){
+  try{const t=localStorage.getItem(CHAVE); if(t){const d=JSON.parse(t); return Object.assign(novo(),d);} }catch(e){}
+  return novo();
+}
+function salvar(){localStorage.setItem(CHAVE, JSON.stringify(D));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+/* ============ Utilidades ============ */
+function p2(n){return String(n).padStart(2,"0")}
+function dStr(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function hojeStr(){return dStr(new Date())}
+function strD(s){const [a,m,d]=s.split("-").map(Number); return new Date(a,m-1,d)}
+function somaDias(s,n){const d=strD(s); d.setDate(d.getDate()+n); return dStr(d)}
+function fimMes(a,m){return dStr(new Date(a,m+1,0))}
+function dataBonita(s){const d=strD(s); return SEMANA_LONGA[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()]}
+function dataCurta(s){const d=strD(s); return p2(d.getDate())+"/"+p2(d.getMonth()+1)}
+const fmt = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"USD"});
+function R(v){return fmt.format(v||0)}
+function num(t){ if(t==null) return 0; t=String(t).replace(/[^\d,.\-]/g,"");
+  const ul=Math.max(t.lastIndexOf(","),t.lastIndexOf("."));
+  if(ul>=0){ const dec=t.slice(ul+1); const ehDec = dec.length!==3 || (t.includes(",")&&t.includes("."));
+    t = ehDec ? t.slice(0,ul).replace(/[.,]/g,"")+"."+dec : t.replace(/[.,]/g,""); }
+  const v=parseFloat(t); return isNaN(v)?0:Math.round(v*100)/100 }
+function valTxt(v){return v? String(v.toFixed(2)).replace(".",","):""}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return [...(r||document).querySelectorAll(s)]}
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+function patroa(id){return D.patroas.find(p=>p.id===id)}
+function nomeP(id){const p=patroa(id); return p?p.nome:"(sem nome)"}
+function compra(id){return D.compras.find(c=>c.id===id)}
+
+/* dinheiro de uma diária */
+function aReceber(x){return Math.max(0,(x.valor||0)-(x.desconto||0))}   // dinheiro que vem na mão
+function liquido(x){return (x.valor||0)-(x.despesa||0)}                // o que sobra pra ela
+
+/* ============ Dias fixos ============ */
+function gerarFixos(ate){
+  let mudou=false;
+  for(const f of D.fixos){
+    if(!f.ativo) continue;
+    let ini = f.geradoAte ? somaDias(f.geradoAte,1) : f.inicio;
+    if(ini < f.inicio) ini = f.inicio;
+    let fim = ate; if(f.fim && f.fim<fim) fim=f.fim;
+    if(ini>fim) continue;
+    for(let s=ini; s<=fim; s=somaDias(s,1)){
+      if(!f.dias.includes(strD(s).getDay())) continue;
+      if(D.diarias.some(x=>x.fixoId===f.id && x.data===s)) continue;
+      D.diarias.push({id:uid(),data:s,patroaId:f.patroaId,valor:f.valor,despesa:f.despesa||0,desconto:0,nota:"",status:"agendada",fixoId:f.id});
+    }
+    f.geradoAte=fim; mudou=true;
+  }
+  if(mudou) salvar();
+}
+/* ao mudar ou apagar um fixo: tira as diárias futuras ainda só "marcadas" dele */
+function limparFuturasDoFixo(fid){
+  const h=hojeStr();
+  D.diarias = D.diarias.filter(x=>!(x.fixoId===fid && x.data>=h && x.status==="agendada" && !x.nota && !x.desconto));
+}
+function garantirGerado(a,m){
+  const alvo = fimMes(a,m);
+  const minimo = somaDias(hojeStr(),45);
+  gerarFixos(alvo>minimo?alvo:minimo);
+}
+
+/* ============ Navegação ============ */
+let aba="cal";
+let mesVis = (()=>{const d=new Date(); return {a:d.getFullYear(), m:d.getMonth()}})();
+let resModo="mes";
+let resMes = {...mesVis};
+let resAno = mesVis.a;
+
+$$("#abas button").forEach(b=>b.onclick=()=>{aba=b.dataset.aba; desenhar(); window.scrollTo(0,0)});
+
+function desenhar(){
+  $("#abas").style.display = D.nome? "flex":"none";
+  $$("#abas button").forEach(b=>b.classList.toggle("ativa", b.dataset.aba===aba));
+  if(!D.nome) return telaBoasVindas();
+  $("#cabTitulo").textContent = "Diárias da Deia 🌸";
+  ({cal:telaCalendario,res:telaResumo,gas:telaGastos,com:telaCompras,mais:telaMais})[aba]();
+}
+
+/* ============ Boas-vindas ============ */
+function telaBoasVindas(){
+  $("#cabTitulo").textContent="Diárias da Deia 🌸";
+  $("#tela").innerHTML=`
+  <div class="boasvindas">
+    <div class="logo">🧹</div>
+    <h2>Bem-vinda!</h2>
+    <p class="dica" style="font-size:18px">Aqui você anota suas diárias, vê o que já recebeu e quem ainda falta pagar.<br>Tudo fica guardado só no seu celular.</p>
+  </div>
+  <div class="cartao">
+    <label class="campo" for="nomeIn">Qual é o seu nome?</label>
+    <input class="ent" id="nomeIn" autocomplete="name" placeholder="Ex.: Maria">
+    <div style="height:14px"></div>
+    <button class="btn larg" id="comecar">Começar</button>
+  </div>
+  <div class="cartao">
+    <p class="dica" style="margin-top:0">Já usava o app em outro celular?</p>
+    <button class="btn sec larg" id="restaurar0">📥 Recuperar meu backup</button>
+  </div>`;
+  $("#comecar").onclick=()=>{
+    const n=$("#nomeIn").value.trim(); if(!n){toast("Escreva seu nome");return}
+    D.nome=n; salvar(); pedirArmazenamento();
+    aba="cal"; desenhar();
+    setTimeout(()=>{ if(confirm("Você tem dias fixos? (Ex.: toda segunda e terça na casa da Jennifer)\n\nQuer cadastrar agora?")) formFixo(); },300);
+  };
+  $("#restaurar0").onclick=importarBackup;
+}
+function pedirArmazenamento(){ try{ navigator.storage && navigator.storage.persist && navigator.storage.persist() }catch(e){} }
+
+/* ============ Calendário ============ */
+function telaCalendario(){
+  const {a,m}=mesVis;
+  garantirGerado(a,m);
+  const prim=new Date(a,m,1).getDay(), nd=new Date(a,m+1,0).getDate(), hj=hojeStr();
+  let cel="";
+  SEMANA.forEach((s,i)=>cel+=`<div class="sem ${i===0||i===6?'fds':''}">${s}</div>`);
+  for(let i=0;i<prim;i++) cel+=`<div class="dia vazio"></div>`;
+  for(let d=1; d<=nd; d++){
+    const s=a+"-"+p2(m+1)+"-"+p2(d), wd=new Date(a,m,d).getDay();
+    const lista=D.diarias.filter(x=>x.data===s);
+    const marcas=lista.map(x=>`<span class="m ${x.status}"></span>`).join("");
+    cel+=`<div class="dia ${wd===0||wd===6?'fds':''} ${s===hj?'hoje':''}" data-d="${s}"><span class="n">${d}</span><span class="marcas">${marcas}</span></div>`;
+  }
+  // números do mês
+  const ini=a+"-"+p2(m+1)+"-01", fim=fimMes(a,m);
+  const doMes=D.diarias.filter(x=>x.data>=ini && x.data<=fim);
+  const rec=doMes.filter(x=>x.status==="paga").reduce((t,x)=>t+aReceber(x),0);
+  const falta=doMes.filter(x=>x.status==="feita").reduce((t,x)=>t+aReceber(x),0);
+  const hojeLista=D.diarias.filter(x=>x.data===hj);
+
+  let avisoBackup="";
+  const dias = D.ultimoBackup? Math.floor((new Date()-new Date(D.ultimoBackup))/864e5) : 999;
+  if(D.diarias.length>3 && dias>=14) avisoBackup=`<div class="aviso">💾 ${D.ultimoBackup?`Seu último backup foi há ${dias} dias.`:"Você ainda não fez backup."} <a href="#" id="irBackup" style="color:inherit;font-weight:800">Fazer agora</a></div>`;
+
+  // diárias passadas ainda marcadas (lembrete)
+  const pendentes=D.diarias.filter(x=>x.status==="agendada" && x.data<hj).length;
+
+  $("#tela").innerHTML=`
+  ${avisoBackup}
+  ${hojeLista.length?`<div class="cartao" id="cHoje" style="cursor:pointer"><div class="titulo" style="margin:0 0 4px">Hoje</div>${hojeLista.map(x=>`<div style="font-size:19px"><b>${esc(nomeP(x.patroaId))}</b> – ${R(x.valor)} <span class="selo ${x.status}">${ST[x.status]}</span></div>`).join("")}</div>`:""}
+  ${pendentes?`<div class="aviso" id="avPend" style="cursor:pointer">👉 Você tem <b>${pendentes}</b> ${pendentes>1?"diárias passadas":"diária passada"} sem confirmar. Toque para ver.</div>`:""}
+  <div class="mesnav">
+    <button id="mAnt" aria-label="Mês anterior">‹</button>
+    <div class="nome">${MESES[m]} ${a}</div>
+    <button id="mProx" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="cal">${cel}</div>
+  <div class="legenda">
+    <span><i class="m agendada"></i>Marcada</span><span><i class="m feita"></i>Feita, falta receber</span>
+    <span><i class="m paga"></i>Paga</span><span><i class="m cancelada"></i>Não fui</span>
+  </div>
+  <div class="grade2" style="margin-top:6px">
+    <div class="num verde"><div class="r">Recebi no mês</div><div class="v">${R(rec)}</div></div>
+    <div class="num laranja"><div class="r">Falta receber</div><div class="v">${R(falta)}</div></div>
+  </div>
+  <div style="height:12px"></div>
+  <button class="btn larg" id="addHoje">＋ Anotar diária</button>
+  <p class="dica" style="text-align:center">Toque num dia do calendário para ver ou anotar.</p>`;
+  $("#mAnt").onclick=()=>{mesVis.m--; if(mesVis.m<0){mesVis.m=11;mesVis.a--} desenhar()};
+  $("#mProx").onclick=()=>{mesVis.m++; if(mesVis.m>11){mesVis.m=0;mesVis.a++} desenhar()};
+  $$(".dia[data-d]").forEach(e=>e.onclick=()=>folhaDia(e.dataset.d));
+  $("#addHoje").onclick=()=>formDiaria(null, hj);
+  if($("#cHoje")) $("#cHoje").onclick=()=>folhaDia(hj);
+  if($("#avPend")) $("#avPend").onclick=folhaPendentes;
+  if($("#irBackup")) $("#irBackup").onclick=(e)=>{e.preventDefault(); aba="mais"; desenhar()};
+}
+
+/* ============ Folhas (janelas) ============ */
+function abrirFolha(titulo, html, aoMontar){
+  const f=document.createElement("div"); f.className="fundo-folha";
+  f.innerHTML=`<div class="folha" role="dialog"><div class="cab"><h2>${titulo}</h2><button class="fechar" aria-label="Fechar">✕</button></div><div class="corpo">${html}</div></div>`;
+  f.onclick=e=>{ if(e.target===f) fechar() };
+  const fechar=()=>{ f.remove(); };
+  $(".fechar",f).onclick=fechar;
+  $("#folhas").appendChild(f);
+  if(aoMontar) aoMontar($(".corpo",f), fechar);
+  return fechar;
+}
+function fecharTudo(){ $("#folhas").innerHTML=""; }
+
+function cartaoDiaria(x, comData){
+  const det=[];
+  if(x.despesa) det.push("Gastei "+R(x.despesa));
+  if(x.desconto) det.push("Desconto "+R(x.desconto));
+  if(x.desconto && x.status!=="cancelada") det.push("Dinheiro: "+R(aReceber(x)));
+  if(x.fixoId) det.push("dia fixo");
+  let bt="";
+  if(x.status==="agendada") bt=`<button class="btn" data-ac="feita" data-id="${x.id}">✓ Fui</button><button class="btn cinza" data-ac="cancelada" data-id="${x.id}">✕ Não fui</button>`;
+  else if(x.status==="feita") bt=`<button class="btn" style="background:var(--pago)" data-ac="paga" data-id="${x.id}">💵 Recebi</button>`;
+  return `<div class="diaria ${x.status}">
+    <div class="topo"><div><div class="quem">${esc(nomeP(x.patroaId))}</div>
+      ${comData?`<div class="det" style="margin-top:0">${dataBonita(x.data)}</div>`:""}
+      <span class="selo ${x.status}">${ST[x.status]}</span></div>
+      <div class="valor">${R(x.valor)}</div></div>
+    ${det.length?`<div class="det">${det.join(" · ")}</div>`:""}
+    ${x.nota?`<div class="nota">📝 ${esc(x.nota)}</div>`:""}
+    <div class="acoes">${bt}<button class="btn sec" data-ac="editar" data-id="${x.id}">✏️ Mudar</button></div>
+  </div>`;
+}
+function ligarAcoes(corpo, recarregar){
+  $$("[data-ac]",corpo).forEach(b=>b.onclick=()=>{
+    const x=D.diarias.find(y=>y.id===b.dataset.id); if(!x) return;
+    const ac=b.dataset.ac;
+    if(ac==="editar"){ formDiaria(x); return; }
+    x.status=ac; if(ac==="paga") x.pagoEm=hojeStr();
+    salvar(); toast(ac==="paga"?"Recebido! 💵":ac==="feita"?"Diária feita ✓":"Marcado: não fui");
+    recarregar(); desenhar();
+  });
+}
+function folhaDia(s){
+  fecharTudo();
+  abrirFolha(dataBonita(s).replace(/^./,c=>c.toUpperCase()), "", (corpo)=>{
+    const montar=()=>{
+      const lista=D.diarias.filter(x=>x.data===s);
+      corpo.innerHTML = (lista.length? lista.map(x=>cartaoDiaria(x)).join("") : `<div class="vazio-msg">Nenhuma diária neste dia.</div>`)
+        + `<button class="btn larg" id="addAqui">＋ Anotar diária neste dia</button>`;
+      ligarAcoes(corpo, montar);
+      $("#addAqui",corpo).onclick=()=>formDiaria(null,s);
+    };
+    montar();
+  });
+}
+function folhaPendentes(){
+  fecharTudo();
+  abrirFolha("Diárias para confirmar","",(corpo,fechar)=>{
+    const montar=()=>{
+      const l=D.diarias.filter(x=>x.status==="agendada" && x.data<hojeStr()).sort((a,b)=>a.data<b.data?-1:1);
+      if(!l.length){ fechar(); return; }
+      corpo.innerHTML=`<p class="dica">Diga se você foi ou não em cada dia.</p>`+l.map(x=>cartaoDiaria(x,true)).join("");
+      ligarAcoes(corpo,montar);
+    };
+    montar();
+  });
+}
+
+/* ============ Formulário da diária ============ */
+function opcoesPatroa(sel){
+  return `<option value="">— escolha —</option>`+D.patroas.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${esc(p.nome)}</option>`).join("")+`<option value="__nova">＋ Novo cliente…</option>`;
+}
+function escolherPatroaNova(sel, aoCriar){
+  sel.onchange=()=>{
+    if(sel.value==="__nova"){
+      const n=prompt("Nome do cliente / casa:");
+      if(n && n.trim()){ const p={id:uid(),nome:n.trim(),valor:0,despesa:0}; D.patroas.push(p); salvar(); sel.innerHTML=opcoesPatroa(p.id); aoCriar&&aoCriar(p); }
+      else sel.value="";
+    } else aoCriar&&aoCriar(patroa(sel.value));
+  };
+}
+function formDiaria(x, dataPadrao){
+  const nova=!x;
+  x = x? {...x} : {id:uid(),data:dataPadrao||hojeStr(),patroaId:"",valor:0,despesa:0,desconto:0,nota:"",status:(dataPadrao||hojeStr())<=hojeStr()?"feita":"agendada",fixoId:null};
+  abrirFolha(nova?"Anotar diária":"Mudar diária",`
+    <label class="campo">Dia</label>
+    <input class="ent" type="date" id="fData" value="${x.data}">
+    <label class="campo">Para quem (cliente)</label>
+    <select class="ent" id="fPat">${opcoesPatroa(x.patroaId)}</select>
+    <label class="campo">Valor da diária (US$)</label>
+    <input class="ent" id="fVal" inputmode="decimal" placeholder="Ex.: 150" value="${valTxt(x.valor)}">
+    <label class="campo">Situação</label>
+    <div class="status-op">${["agendada","feita","paga","cancelada"].map(s=>`<button type="button" class="${s} ${x.status===s?"on":""}" data-s="${s}">${ST[s]}</button>`).join("")}</div>
+    <label class="campo">Gasto só desta diária (US$)</label>
+    <input class="ent" id="fDesp" inputmode="decimal" placeholder="Ex.: estacionamento" value="${valTxt(x.despesa)}">
+    <label class="campo">Desconto na diária (US$)</label>
+    <input class="ent" id="fDesc" inputmode="decimal" placeholder="Se o cliente descontou algo" value="${valTxt(x.desconto)}">
+    <label class="campo">Anotação</label>
+    <textarea class="ent" id="fNota" placeholder="Ex.: mudou para quinta; pagou metade…">${esc(x.nota)}</textarea>
+    <div id="resumoF" class="dica" style="font-size:17px;margin-top:10px"></div>
+    <div style="height:14px"></div>
+    <button class="btn larg" id="fSalvar">Salvar</button>
+    ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="fApagar">🗑️ Apagar esta diária</button>`}
+  `,(corpo,fechar)=>{
+    const pat=$("#fPat",corpo);
+    escolherPatroaNova(pat,p=>{ if(p && nova){ if(p.valor) $("#fVal",corpo).value=valTxt(p.valor); if(p.despesa) $("#fDesp",corpo).value=valTxt(p.despesa); att(); }});
+    $$(".status-op button",corpo).forEach(b=>b.onclick=()=>{x.status=b.dataset.s; $$(".status-op button",corpo).forEach(o=>o.classList.toggle("on",o===b))});
+    const att=()=>{
+      const v=num($("#fVal",corpo).value), de=num($("#fDesp",corpo).value), dc=num($("#fDesc",corpo).value);
+      $("#resumoF",corpo).innerHTML = v? `Dinheiro a receber: <b>${R(Math.max(0,v-dc))}</b> · Sobra pra você: <b>${R(v-de)}</b>`:"";
+    };
+    ["#fVal","#fDesp","#fDesc"].forEach(s=>$(s,corpo).oninput=att); att();
+    $("#fSalvar",corpo).onclick=()=>{
+      if(!pat.value || pat.value==="__nova"){toast("Escolha o cliente");return}
+      const v=num($("#fVal",corpo).value); if(!v){toast("Coloque o valor da diária");return}
+      x.data=$("#fData",corpo).value||x.data; x.patroaId=pat.value; x.valor=v;
+      x.despesa=num($("#fDesp",corpo).value); x.desconto=num($("#fDesc",corpo).value);
+      x.nota=$("#fNota",corpo).value.trim();
+      if(x.status==="paga" && !x.pagoEm) x.pagoEm=hojeStr();
+      const p=patroa(x.patroaId); if(p && !p.valor){p.valor=v; p.despesa=x.despesa;}
+      const i=D.diarias.findIndex(y=>y.id===x.id); if(i>=0) D.diarias[i]=x; else D.diarias.push(x);
+      salvar(); toast("Salvo ✓"); fecharTudo(); desenhar();
+      if(aba==="cal") folhaDia(x.data);
+    };
+    if(!nova) $("#fApagar",corpo).onclick=()=>{
+      if(!confirm("Apagar esta diária?")) return;
+      const orig=D.diarias.find(y=>y.id===x.id);
+      if(orig && orig.fixoId){ // dia fixo: guarda como "não fui" para não voltar sozinho
+        orig.status="cancelada"; orig.nota=(orig.nota?orig.nota+"\n":"")+"(apagada)";
+      } else D.diarias=D.diarias.filter(y=>y.id!==x.id);
+      salvar(); fecharTudo(); desenhar(); toast("Apagada");
+    };
+  });
+}
+
+/* ============ Resumo ============ */
+function contas(lista){
+  const ok=lista.filter(x=>x.status!=="cancelada");
+  const feitas=ok.filter(x=>x.status==="feita"||x.status==="paga");
+  const s=(l,f)=>l.reduce((t,x)=>t+f(x),0);
+  return {
+    qtdFeitas:feitas.length,
+    ganho:s(feitas,x=>x.valor),
+    despesas:s(feitas,x=>x.despesa||0),
+    descontos:s(feitas,x=>x.desconto||0),
+    recebido:s(ok.filter(x=>x.status==="paga"),aReceber),
+    falta:s(ok.filter(x=>x.status==="feita"),aReceber),
+    previsto:s(ok.filter(x=>x.status==="agendada"),aReceber),
+    qtdPrev:ok.filter(x=>x.status==="agendada").length,
+    liquido:s(feitas,liquido),
+    canceladas:lista.filter(x=>x.status==="cancelada").length,
+  };
+}
+function telaResumo(){
+  let corpo="";
+  if(resModo==="mes"){
+    const {a,m}=resMes; garantirGerado(a,m);
+    const ini=a+"-"+p2(m+1)+"-01", fim=fimMes(a,m);
+    const l=D.diarias.filter(x=>x.data>=ini&&x.data<=fim);
+    const c=contas(l);
+    gerarGastosFixos(); const lg=gastosDoPeriodo(a+"-"+p2(m+1)), gm=somaGastos(lg);
+    // por patroa
+    const porP={};
+    l.filter(x=>x.status!=="cancelada").forEach(x=>{const k=x.patroaId; porP[k]=porP[k]||[]; porP[k].push(x)});
+    const linhas=Object.keys(porP).map(k=>({k,c:contas(porP[k])})).sort((a,b)=>b.c.ganho-a.c.ganho);
+    corpo=`
+    <div class="mesnav"><button id="rAnt">‹</button><div class="nome">${MESES[m]} ${a}</div><button id="rProx">›</button></div>
+    <div class="grade2">
+      <div class="num verde grande"><div class="r">💵 Recebi (dinheiro na mão)</div><div class="v">${R(c.recebido)}</div></div>
+      <div class="num laranja"><div class="r">Falta receber</div><div class="v">${R(c.falta)}</div></div>
+      <div class="num azul"><div class="r">Ainda vou fazer</div><div class="v">${R(c.previsto)}</div></div>
+      <div class="num"><div class="r">Diárias feitas</div><div class="v">${c.qtdFeitas}</div></div>
+      <div class="num"><div class="r">Valor das diárias</div><div class="v">${R(c.ganho)}</div></div>
+      <div class="num"><div class="r">Descontos nas diárias</div><div class="v">${R(c.descontos)}</div></div>
+      <div class="num rosa grande"><div class="r">🚗 Gastos do mês</div><div class="v">− ${R(gm+c.despesas)}</div>
+        <div class="det">${porCategoria(lg).map(x=>x.c[1]+" "+x.c[2]+": "+R(x.t)).join(" · ")}${c.despesas?(lg.length?" · ":"")+"nas diárias: "+R(c.despesas):""}</div></div>
+      <div class="num verde grande"><div class="r">✅ Sobrou pra mim (diárias − gastos)</div><div class="v">${R(c.liquido-gm)}</div></div>
+    </div>
+    <div class="cartao" style="margin-top:12px">
+      <div class="titulo">Por cliente</div>
+      ${linhas.length?`<table class="tab"><tr><th>Cliente</th><th>Dias</th><th>Recebi</th><th>Falta</th></tr>
+      ${linhas.map(r=>`<tr><td>${esc(nomeP(r.k))}</td><td>${r.c.qtdFeitas}</td><td>${R(r.c.recebido)}</td><td style="color:${r.c.falta?"var(--feita)":"inherit"}">${R(r.c.falta)}</td></tr>`).join("")}</table>`:`<div class="vazio-msg">Nada neste mês.</div>`}
+    </div>`;
+  } else {
+    const a=resAno;
+    const l=D.diarias.filter(x=>x.data.startsWith(a+"-"));
+    const c=contas(l);
+    gerarGastosFixos(); const lg=gastosDoPeriodo(a+"-"), gm=somaGastos(lg);
+    let tr="";
+    for(let m=0;m<12;m++){
+      const lm=l.filter(x=>x.data.slice(5,7)===p2(m+1)), gmm=somaGastos(gastosDoPeriodo(a+"-"+p2(m+1)));
+      const cm=contas(lm); if(!cm.qtdFeitas && !cm.previsto && !gmm) continue;
+      tr+=`<tr data-m="${m}" style="cursor:pointer"><td style="text-transform:capitalize">${MESES[m].slice(0,3)}</td><td>${cm.qtdFeitas}</td><td>${R(cm.recebido)}</td><td>${R(gmm+cm.despesas)}</td><td>${R(cm.liquido-gmm)}</td></tr>`;
+    }
+    corpo=`
+    <div class="mesnav"><button id="aAnt">‹</button><div class="nome">Ano ${a}</div><button id="aProx">›</button></div>
+    <div class="grade2">
+      <div class="num verde grande"><div class="r">💵 Recebi no ano</div><div class="v">${R(c.recebido)}</div></div>
+      <div class="num laranja"><div class="r">Falta receber</div><div class="v">${R(c.falta)}</div></div>
+      <div class="num"><div class="r">Diárias feitas</div><div class="v">${c.qtdFeitas}</div></div>
+      <div class="num"><div class="r">Descontos nas diárias</div><div class="v">${R(c.descontos)}</div></div>
+      <div class="num rosa grande"><div class="r">🚗 Gastos no ano</div><div class="v">− ${R(gm+c.despesas)}</div>
+        <div class="det">${porCategoria(lg).map(x=>x.c[1]+" "+x.c[2]+": "+R(x.t)).join(" · ")}${c.despesas?(lg.length?" · ":"")+"nas diárias: "+R(c.despesas):""}</div></div>
+      <div class="num verde grande"><div class="r">✅ Sobrou pra mim no ano</div><div class="v">${R(c.liquido-gm)}</div></div>
+    </div>
+    <div class="cartao" style="margin-top:12px">
+      <div class="titulo">Mês a mês</div>
+      ${tr?`<table class="tab"><tr><th>Mês</th><th>Dias</th><th>Recebi</th><th>Gastos</th><th>Sobrou</th></tr>${tr}
+      <tr class="total"><td>Total</td><td>${c.qtdFeitas}</td><td>${R(c.recebido)}</td><td>${R(gm+c.despesas)}</td><td>${R(c.liquido-gm)}</td></tr></table>
+      <p class="dica">Toque num mês para ver os detalhes.</p>`:`<div class="vazio-msg">Nada neste ano.</div>`}
+    </div>`;
+  }
+  // quem me deve (tudo, qualquer mês)
+  const devendo={};
+  D.diarias.filter(x=>x.status==="feita").forEach(x=>{devendo[x.patroaId]=devendo[x.patroaId]||[]; devendo[x.patroaId].push(x)});
+  const dv=Object.keys(devendo).map(k=>({k,l:devendo[k].sort((a,b)=>a.data<b.data?-1:1),t:devendo[k].reduce((t,x)=>t+aReceber(x),0)})).sort((a,b)=>b.t-a.t);
+  $("#tela").innerHTML=`
+  <div class="seg"><button data-m="mes" class="${resModo==="mes"?"ativa":""}">Mês</button><button data-m="ano" class="${resModo==="ano"?"ativa":""}">Ano</button></div>
+  <div class="cartao" style="border:2px solid ${dv.length?"#fdba74":"#86efac"}">
+    <div class="titulo">🔔 Quem ainda não pagou</div>
+    ${dv.length? dv.map(d=>`<div class="deve"><div><div class="q">${esc(nomeP(d.k))}</div><div class="det">${d.l.length} ${d.l.length>1?"diárias":"diária"}: ${d.l.map(x=>dataCurta(x.data)).join(", ")}</div></div>
+      <div style="text-align:right"><div class="v">${R(d.t)}</div><button class="btn peq sec" style="margin-top:6px" data-cobrar="${d.k}">Ver / cobrar</button></div></div>`).join("")
+      : `<div class="vazio-msg" style="padding:6px">Ninguém está devendo. 🎉</div>`}
+  </div>
+  ${corpo}`;
+  $$(".seg button").forEach(b=>b.onclick=()=>{resModo=b.dataset.m; desenhar()});
+  if($("#rAnt")){ $("#rAnt").onclick=()=>{resMes.m--; if(resMes.m<0){resMes.m=11;resMes.a--} desenhar()}; $("#rProx").onclick=()=>{resMes.m++; if(resMes.m>11){resMes.m=0;resMes.a++} desenhar()}; }
+  if($("#aAnt")){ $("#aAnt").onclick=()=>{resAno--; desenhar()}; $("#aProx").onclick=()=>{resAno++; desenhar()}; $$("tr[data-m]").forEach(t=>t.onclick=()=>{resMes={a:resAno,m:+t.dataset.m}; resModo="mes"; desenhar(); window.scrollTo(0,0)}); }
+  $$("[data-cobrar]").forEach(b=>b.onclick=()=>folhaCobrar(b.dataset.cobrar));
+}
+function folhaCobrar(pid){
+  fecharTudo();
+  abrirFolha("Cobrar "+esc(nomeP(pid)),"",(corpo,fechar)=>{
+    const montar=()=>{
+      const l=D.diarias.filter(x=>x.status==="feita"&&x.patroaId===pid).sort((a,b)=>a.data<b.data?-1:1);
+      if(!l.length){fechar(); desenhar(); return}
+      const t=l.reduce((s,x)=>s+aReceber(x),0);
+      const usd=v=>"$"+(v||0).toFixed(2), mdy=d=>d.slice(5,7)+"/"+d.slice(8,10);
+      const msg=`Hi ${nomeP(pid)}! Just a friendly reminder about the open cleaning days:\n`+l.map(x=>`• ${mdy(x.data)} – ${usd(aReceber(x))}`).join("\n")+`\nTotal: ${usd(t)}\nThank you so much! ${D.nome}`;
+      corpo.innerHTML=`<div class="num laranja" style="margin-bottom:12px"><div class="r">Total em aberto</div><div class="v">${R(t)}</div></div>
+        <button class="btn larg" id="sms">💬 Mandar lembrete por mensagem (SMS)</button>
+        <div style="height:8px"></div>
+        <button class="btn larg" id="zap" style="background:#16a34a">📲 Mandar lembrete no WhatsApp</button>
+        <p class="dica">Abre a mensagem pronta, em inglês. Você confere antes de enviar.</p>
+        <button class="btn sec larg" id="todasPagas">💵 Recebi tudo</button>
+        <div style="height:12px"></div>`+l.map(x=>cartaoDiaria(x,true)).join("");
+      ligarAcoes(corpo,montar);
+      $("#zap",corpo).onclick=()=>{
+        const tel=(patroa(pid)||{}).tel; const n=tel?tel.replace(/\D/g,""):"";
+        const nn = n && n.length===10 ? "1"+n : n;
+        window.open("https://wa.me/"+(nn||"")+"?text="+encodeURIComponent(msg),"_blank");
+      };
+      $("#sms",corpo).onclick=()=>{
+        const tel=((patroa(pid)||{}).tel||"").replace(/[^\d+]/g,"");
+        location.href="sms:"+tel+(/iPhone|iPad/.test(navigator.userAgent)?"&":"?")+"body="+encodeURIComponent(msg);
+      };
+      $("#todasPagas",corpo).onclick=()=>{ if(!confirm(`Marcar as ${l.length} diárias como pagas (${R(t)})?`)) return; l.forEach(x=>{x.status="paga";x.pagoEm=hojeStr()}); salvar(); toast("Recebido! 💵"); montar(); desenhar(); };
+    };
+    montar();
+  });
+}
+
+/* ============ Gastos do mês (carro, gasolina, limpeza) ============ */
+const CATS=[["carro","🚗","Carro"],["gasolina","⛽","Gasolina"],["limpeza","🧴","Materiais de limpeza"],["outros","📦","Outros"]];
+function cat(k){return CATS.find(c=>c[0]===k)||CATS[3]}
+let gasMes = {...mesVis};
+function proxMes(am){let [a,m]=am.split("-").map(Number); m++; if(m>12){m=1;a++} return a+"-"+p2(m)}
+/* gastos que se repetem todo mês: cria o lançamento de cada mês até o mês atual */
+function gerarGastosFixos(){
+  if(!Array.isArray(D.gastos)) D.gastos=[];
+  if(!Array.isArray(D.gastosFixos)) D.gastosFixos=[];
+  const atual=hojeStr().slice(0,7); let mudou=false;
+  for(const f of D.gastosFixos){
+    if(!f.ativo) continue;
+    let m = f.ultimoMes? proxMes(f.ultimoMes) : f.inicio.slice(0,7);
+    while(m<=atual){
+      const [a,mm]=m.split("-").map(Number);
+      const dia=Math.min(+f.inicio.slice(8,10), new Date(a,mm,0).getDate());
+      D.gastos.push({id:uid(),data:m+"-"+p2(dia),categoria:f.categoria,valor:f.valor,nota:f.nota||"",fixoId:f.id});
+      f.ultimoMes=m; m=proxMes(m); mudou=true;
+    }
+  }
+  if(mudou) salvar();
+}
+function gastosDoPeriodo(prefixo){return (D.gastos||[]).filter(g=>g.data.startsWith(prefixo))}
+function somaGastos(l){return l.reduce((t,g)=>t+(g.valor||0),0)}
+function porCategoria(l){return CATS.map(c=>({c,t:somaGastos(l.filter(g=>(g.categoria||"outros")===c[0]))})).filter(x=>x.t)}
+
+function telaGastos(){
+  gerarGastosFixos();
+  const {a,m}=gasMes, pre=a+"-"+p2(m+1);
+  const l=gastosDoPeriodo(pre).sort((x,y)=>x.data<y.data?-1:1);
+  const total=somaGastos(l);
+  const ini=pre+"-01", fim=fimMes(a,m);
+  const nasDiarias=contas(D.diarias.filter(x=>x.data>=ini&&x.data<=fim)).despesas;
+  $("#tela").innerHTML=`
+  <div class="mesnav"><button id="gAnt">‹</button><div class="nome">${MESES[m]} ${a}</div><button id="gProx">›</button></div>
+  <div class="num rosa grande" style="margin-bottom:12px"><div class="r">Gastos do mês</div><div class="v">${R(total)}</div></div>
+  ${l.length?`<div class="grade2" style="margin-bottom:12px">${porCategoria(l).map(x=>`<div class="num"><div class="r">${x.c[1]} ${x.c[2]}</div><div class="v">${R(x.t)}</div></div>`).join("")}</div>`:""}
+  ${nasDiarias?`<p class="dica">Além disso, ${R(nasDiarias)} lançados direto nas diárias deste mês.</p>`:""}
+  <button class="btn larg" id="novoGasto">＋ Lançar gasto</button>
+  <div class="cartao" style="margin-top:12px">
+    <div class="titulo">Lançamentos</div>
+    ${l.length? l.map(g=>{const c=cat(g.categoria); return `<div class="item" data-g="${g.id}" style="cursor:pointer"><div><div class="q" style="font-size:19px">${c[1]} ${c[2]}${g.fixoId?' <span class="selo agendada" style="font-size:13px">🔁 todo mês</span>':""}</div><div class="det" style="margin:0">${dataCurta(g.data)}${g.nota?" · "+esc(g.nota):""}</div></div><div style="font-size:20px;font-weight:800;white-space:nowrap">${R(g.valor)}</div></div>`}).join("")
+      : `<div class="vazio-msg">Nenhum gasto neste mês.</div>`}
+  </div>
+  <p class="dica">Lance aqui os gastos do mês: carro, gasolina, materiais de limpeza. O gasto de uma diária só (ex.: estacionamento naquele dia) pode ir na própria diária.</p>`;
+  $("#gAnt").onclick=()=>{gasMes.m--; if(gasMes.m<0){gasMes.m=11;gasMes.a--} desenhar()};
+  $("#gProx").onclick=()=>{gasMes.m++; if(gasMes.m>11){gasMes.m=0;gasMes.a++} desenhar()};
+  $("#novoGasto").onclick=()=>formGasto(null);
+  $$("[data-g]").forEach(e=>e.onclick=()=>formGasto(D.gastos.find(g=>g.id===e.dataset.g)));
+}
+function formGasto(g){
+  const nova=!g;
+  const hj=hojeStr(), pre=gasMes.a+"-"+p2(gasMes.m+1);
+  g = g? {...g} : {id:uid(),data: hj.startsWith(pre)? hj : pre+"-01",categoria:"gasolina",valor:0,nota:""};
+  const fx = g.fixoId? (D.gastosFixos||[]).find(f=>f.id===g.fixoId) : null;
+  abrirFolha(nova?"Lançar gasto":"Mudar gasto",`
+    <label class="campo">Tipo de gasto</label>
+    <div class="status-op">${CATS.map(c=>`<button type="button" class="cat ${g.categoria===c[0]?"on":""}" data-cat="${c[0]}">${c[1]} ${c[2]}</button>`).join("")}</div>
+    <label class="campo">Valor (US$)</label>
+    <input class="ent" id="eVal" inputmode="decimal" placeholder="Ex.: 45.90" value="${valTxt(g.valor)}">
+    <label class="campo">Data</label>
+    <input class="ent" type="date" id="eData" value="${g.data}">
+    <label class="campo">Anotação (opcional)</label>
+    <input class="ent" id="eNota" placeholder="Ex.: troca de óleo, Costco…" value="${esc(g.nota)}">
+    ${nova?`<label class="campo" style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="eRep" style="width:26px;height:26px"> Repetir todo mês</label>
+      <p class="dica">Para gasto fixo, como seguro ou prestação do carro.</p>`
+      : fx&&fx.ativo?`<p class="dica">🔁 Este gasto se repete todo mês. Mudanças no valor valem também para os próximos meses.</p>`:""}
+    <div style="height:14px"></div>
+    <button class="btn larg" id="eSalvar">Salvar</button>
+    ${!nova&&fx&&fx.ativo?`<div style="height:10px"></div><button class="btn cinza larg" id="eParar">Parar de repetir</button>`:""}
+    ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="eApagar">🗑️ Apagar gasto</button>`}`,(corpo)=>{
+    $$("[data-cat]",corpo).forEach(b=>b.onclick=()=>{g.categoria=b.dataset.cat; $$("[data-cat]",corpo).forEach(o=>o.classList.toggle("on",o===b))});
+    $("#eSalvar",corpo).onclick=()=>{
+      g.valor=num($("#eVal",corpo).value); if(!g.valor){toast("Coloque o valor");return}
+      g.data=$("#eData",corpo).value||hj; g.nota=$("#eNota",corpo).value.trim();
+      if(nova && $("#eRep",corpo).checked){
+        const f={id:uid(),categoria:g.categoria,valor:g.valor,nota:g.nota,inicio:g.data,ativo:true,ultimoMes:g.data.slice(0,7)};
+        D.gastosFixos.push(f); g.fixoId=f.id;
+      }
+      if(fx && fx.ativo){ fx.valor=g.valor; fx.categoria=g.categoria; fx.nota=g.nota; }
+      const i=D.gastos.findIndex(y=>y.id===g.id); if(i>=0) D.gastos[i]=g; else D.gastos.push(g);
+      salvar(); gerarGastosFixos(); fecharTudo(); desenhar(); toast("Gasto salvo ✓");
+    };
+    if($("#eParar",corpo)) $("#eParar",corpo).onclick=()=>{
+      if(!confirm("Parar de repetir este gasto? Os meses que já passaram continuam lançados.")) return;
+      fx.ativo=false; salvar(); fecharTudo(); desenhar(); toast("Não repete mais");
+    };
+    if(!nova) $("#eApagar",corpo).onclick=()=>{
+      if(!confirm("Apagar este gasto de "+R(g.valor)+"?")) return;
+      D.gastos=D.gastos.filter(y=>y.id!==g.id); salvar(); fecharTudo(); desenhar();
+    };
+  });
+}
+
+/* ============ Compras (controle à parte das diárias) ============ */
+function pagamentos(c){ if(!Array.isArray(c.pagamentos)) c.pagamentos=[]; return c.pagamentos }
+function abatido(c){return pagamentos(c).reduce((t,p)=>t+(p.valor||0),0)}
+function saldoCompra(c){return Math.max(0,Math.round((c.valor-abatido(c))*100)/100)}
+/* versões até 1.1: o abatimento ficava na diária. Passa para dentro da compra. */
+function migrarCompras(){
+  let mudou=false;
+  D.diarias.forEach(x=>{
+    if(!x.compraId) return;
+    const c=compra(x.compraId);
+    if(c && x.desconto && x.status!=="cancelada"){ pagamentos(c).push({id:uid(),data:x.data,valor:x.desconto,nota:"abatido na diária"}); x.desconto=0; }
+    x.compraId=null; mudou=true;
+  });
+  if(mudou) salvar();
+}
+function telaCompras(){
+  const abertas=D.compras.filter(c=>saldoCompra(c)>0), quitadas=D.compras.filter(c=>saldoCompra(c)<=0);
+  const totalDev=abertas.reduce((t,c)=>t+saldoCompra(c),0);
+  const card=c=>{const ab=abatido(c), pct=c.valor?Math.min(100,ab/c.valor*100):0;
+    return `<div class="cartao" data-c="${c.id}" style="cursor:pointer">
+      <div class="topo" style="display:flex;justify-content:space-between;gap:8px"><div><div class="q" style="font-size:21px;font-weight:800">${esc(c.descricao)}</div>
+      <div class="det">${c.patroaId?esc(nomeP(c.patroaId))+" · ":""}${c.data?dataCurta(c.data)+"/"+c.data.slice(0,4):""}</div></div>
+      <div style="text-align:right"><div class="det" style="margin:0">Falta pagar</div><div style="font-size:22px;font-weight:800;color:${saldoCompra(c)?"var(--feita)":"var(--pago)"}">${R(saldoCompra(c))}</div></div></div>
+      <div class="barra"><div style="width:${pct}%"></div></div>
+      <div class="det">Valor ${R(c.valor)} · já paguei ${R(ab)}</div></div>`};
+  $("#tela").innerHTML=`
+  <p class="dica" style="font-size:17px">Quando o cliente compra algo para você (ex.: um celular) e você vai pagando aos poucos, cadastre aqui. Depois toque na compra e lance cada pagamento com o valor e a data. Isto fica separado das diárias.</p>
+  ${abertas.length?`<div class="num laranja" style="margin-bottom:12px"><div class="r">Total que ainda falta pagar</div><div class="v">${R(totalDev)}</div></div>`:""}
+  <button class="btn larg" id="novaCompra">＋ Nova compra</button>
+  <div style="height:12px"></div>
+  ${abertas.map(card).join("")}
+  ${!D.compras.length?`<div class="vazio-msg">Nenhuma compra cadastrada.</div>`:""}
+  ${quitadas.length?`<div class="titulo" style="margin-top:16px">Já quitadas ✓</div>${quitadas.map(card).join("")}`:""}`;
+  $("#novaCompra").onclick=()=>formCompra(null);
+  $$("[data-c]").forEach(e=>e.onclick=()=>folhaCompra(e.dataset.c));
+}
+function folhaCompra(id){
+  fecharTudo();
+  const c=compra(id); if(!c) return;
+  const l=pagamentos(c).slice().sort((a,b)=>a.data<b.data?-1:1);
+  const quitada=saldoCompra(c)<=0;
+  abrirFolha(esc(c.descricao),`
+    <div class="grade2">
+      <div class="num"><div class="r">Valor da compra</div><div class="v">${R(c.valor)}</div></div>
+      <div class="num ${quitada?"verde":"laranja"}"><div class="r">${quitada?"Quitada ✓":"Falta pagar"}</div><div class="v">${R(saldoCompra(c))}</div></div>
+    </div>
+    <div class="det">${c.patroaId?esc(nomeP(c.patroaId))+" · ":""}${c.data?"comprado em "+dataCurta(c.data)+"/"+c.data.slice(0,4):""}</div>
+    ${c.nota?`<div class="nota">📝 ${esc(c.nota)}</div>`:""}
+    <div style="height:12px"></div>
+    ${quitada?"":`<button class="btn larg" id="novoPg">＋ Lançar pagamento</button>`}
+    <div class="cartao" style="margin-top:12px"><div class="titulo">Pagamentos</div>
+    ${l.length?`<table class="tab"><tr><th>Data</th><th>Valor</th><th></th></tr>${l.map(p=>`<tr data-pg="${p.id}" style="cursor:pointer"><td>${dataCurta(p.data)}/${p.data.slice(2,4)}${p.nota?`<div class="det" style="margin:2px 0 0">${esc(p.nota)}</div>`:""}</td><td>${R(p.valor)}</td><td style="width:40px">✏️</td></tr>`).join("")}
+    <tr class="total"><td>Total pago</td><td>${R(abatido(c))}</td><td></td></tr></table>
+    <p class="dica">Toque num pagamento para mudar ou apagar.</p>`:`<div class="vazio-msg">Nenhum pagamento lançado ainda.</div>`}
+    </div>
+    <button class="btn sec larg" id="edC">✏️ Mudar compra</button>`,(corpo)=>{
+      $("#edC",corpo).onclick=()=>{fecharTudo(); formCompra(c)};
+      if($("#novoPg",corpo)) $("#novoPg",corpo).onclick=()=>formPagamento(c,null);
+      $$("[data-pg]",corpo).forEach(t=>t.onclick=()=>formPagamento(c,pagamentos(c).find(p=>p.id===t.dataset.pg)));
+  });
+}
+function formPagamento(c,p){
+  const nova=!p; p=p?{...p}:{id:uid(),data:hojeStr(),valor:0,nota:""};
+  abrirFolha(nova?"Lançar pagamento":"Mudar pagamento",`
+    <div class="det" style="margin-top:0">${esc(c.descricao)} · falta pagar ${R(saldoCompra(c))}</div>
+    <label class="campo">Quanto paguei (US$)</label>
+    <input class="ent" id="gVal" inputmode="decimal" placeholder="Ex.: 100" value="${valTxt(p.valor)}">
+    <label class="campo">Data</label>
+    <input class="ent" type="date" id="gData" value="${p.data}">
+    <label class="campo">Anotação (opcional)</label>
+    <input class="ent" id="gNota" placeholder="Ex.: descontou da diária" value="${esc(p.nota)}">
+    <div style="height:14px"></div>
+    <button class="btn larg" id="gSalvar">Salvar</button>
+    ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="gApagar">🗑️ Apagar pagamento</button>`}`,(corpo)=>{
+    $("#gSalvar",corpo).onclick=()=>{
+      p.valor=num($("#gVal",corpo).value); if(!p.valor){toast("Coloque o valor");return}
+      p.data=$("#gData",corpo).value||hojeStr(); p.nota=$("#gNota",corpo).value.trim();
+      const lista=pagamentos(c), i=lista.findIndex(y=>y.id===p.id); if(i>=0) lista[i]=p; else lista.push(p);
+      salvar(); toast(saldoCompra(c)<=0?"Compra quitada! 🎉":"Pagamento lançado ✓"); desenhar(); folhaCompra(c.id);
+    };
+    if(!nova) $("#gApagar",corpo).onclick=()=>{
+      if(!confirm("Apagar este pagamento de "+R(p.valor)+"?")) return;
+      c.pagamentos=pagamentos(c).filter(y=>y.id!==p.id); salvar(); desenhar(); folhaCompra(c.id);
+    };
+  });
+}
+function formCompra(c){
+  const nova=!c; c=c?{...c}:{id:uid(),descricao:"",valor:0,patroaId:"",data:hojeStr(),nota:"",pagamentos:[]};
+  abrirFolha(nova?"Nova compra":"Mudar compra",`
+    <label class="campo">O que foi comprado</label>
+    <input class="ent" id="cDesc" placeholder="Ex.: iPhone" value="${esc(c.descricao)}">
+    <label class="campo">Valor da compra (US$)</label>
+    <input class="ent" id="cVal" inputmode="decimal" value="${valTxt(c.valor)}">
+    <label class="campo">Quem comprou (cliente)</label>
+    <select class="ent" id="cPat">${opcoesPatroa(c.patroaId)}</select>
+    <label class="campo">Data da compra</label>
+    <input class="ent" type="date" id="cData" value="${c.data||""}">
+    <label class="campo">Anotação</label>
+    <textarea class="ent" id="cNota">${esc(c.nota)}</textarea>
+    <div style="height:14px"></div>
+    <button class="btn larg" id="cSalvar">Salvar</button>
+    ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="cApagar">🗑️ Apagar compra</button>`}`,(corpo)=>{
+    escolherPatroaNova($("#cPat",corpo));
+    $("#cSalvar",corpo).onclick=()=>{
+      c.descricao=$("#cDesc",corpo).value.trim(); c.valor=num($("#cVal",corpo).value);
+      if(!c.descricao||!c.valor){toast("Preencha o que foi comprado e o valor");return}
+      c.patroaId=$("#cPat",corpo).value.replace("__nova",""); c.data=$("#cData",corpo).value; c.nota=$("#cNota",corpo).value.trim();
+      const i=D.compras.findIndex(y=>y.id===c.id); if(i>=0) D.compras[i]=c; else D.compras.push(c);
+      salvar(); desenhar(); toast("Salvo ✓"); folhaCompra(c.id);
+    };
+    if(!nova) $("#cApagar",corpo).onclick=()=>{
+      if(!confirm("Apagar esta compra e todos os pagamentos dela?")) return;
+      D.compras=D.compras.filter(y=>y.id!==c.id);
+      salvar(); fecharTudo(); desenhar();
+    };
+  });
+}
+
+/* ============ Mais: fixos, patroas, backup ============ */
+function telaMais(){
+  const fx=D.fixos.filter(f=>f.ativo);
+  $("#tela").innerHTML=`
+  <div class="cartao">
+    <div class="titulo">📌 Dias fixos</div>
+    <p class="dica">Ex.: toda segunda e terça na Jennifer, US$ 150. O app já deixa esses dias marcados no calendário.</p>
+    ${fx.length?fx.map(f=>`<div class="item"><div><div class="q">${esc(nomeP(f.patroaId))}</div><div class="det" style="margin:0">${f.dias.slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>SEMANA[d]).join(", ")} · ${R(f.valor)}${f.despesa?" · gasto "+R(f.despesa):""}</div></div><button class="btn peq sec" data-fx="${f.id}">Mudar</button></div>`).join(""):`<div class="vazio-msg">Nenhum dia fixo.</div>`}
+    <button class="btn larg" id="novoFixo" style="margin-top:10px">＋ Novo dia fixo</button>
+  </div>
+  <div class="cartao">
+    <div class="titulo">👩 Clientes</div>
+    ${D.patroas.length?D.patroas.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<div class="item"><div><div class="q">${esc(p.nome)}</div><div class="det" style="margin:0">${p.valor?"Diária "+R(p.valor):""}${p.tel?" · "+esc(p.tel):""}</div></div><button class="btn peq sec" data-pt="${p.id}">Mudar</button></div>`).join(""):`<div class="vazio-msg">Nenhum cliente ainda.</div>`}
+    <button class="btn larg sec" id="novaPat" style="margin-top:10px">＋ Novo cliente</button>
+  </div>
+  <div class="cartao">
+    <div class="titulo">💾 Backup (cópia de segurança)</div>
+    <p class="dica">Seus dados ficam <b>só neste celular</b>. Se perder ou trocar de celular, você recupera pelo backup. Mande o backup para o seu e-mail ou WhatsApp de vez em quando.</p>
+    <p class="dica"><b>Último backup:</b> ${D.ultimoBackup?new Date(D.ultimoBackup).toLocaleDateString("pt-BR"):"nunca"}</p>
+    <button class="btn larg" id="bkp">📤 Fazer backup e enviar</button>
+    <div style="height:10px"></div>
+    <button class="btn larg sec" id="rest">📥 Recuperar um backup</button>
+  </div>
+  <div class="cartao">
+    <div class="titulo">📲 Ícone na tela do celular</div>
+    <p class="dica"><b>iPhone:</b> no Safari, toque em <b>Compartilhar</b> (quadrado com seta) → <b>Adicionar à Tela de Início</b>.<br>
+    <b>Android:</b> no Chrome, toque nos <b>3 pontinhos</b> → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>
+    <button class="btn larg sec" id="instalar" style="display:${promptInstalar?"":"none"}">Instalar agora</button>
+  </div>
+  <p class="dica" style="text-align:center">Diárias da Deia · versão 1.0.0</p>`;
+  $$("[data-fx]").forEach(b=>b.onclick=()=>formFixo(D.fixos.find(f=>f.id===b.dataset.fx)));
+  $$("[data-pt]").forEach(b=>b.onclick=()=>formPatroa(patroa(b.dataset.pt)));
+  $("#novoFixo").onclick=()=>formFixo(null);
+  $("#novaPat").onclick=()=>formPatroa(null);
+  $("#bkp").onclick=exportarBackup;
+  $("#rest").onclick=importarBackup;
+  $("#instalar").onclick=()=>{ if(promptInstalar){promptInstalar.prompt(); promptInstalar=null;} };
+}
+function formPatroa(p){
+  const nova=!p; p=p?{...p}:{id:uid(),nome:"",valor:0,despesa:0,tel:""};
+  abrirFolha(nova?"Novo cliente":"Mudar cliente",`
+    <label class="campo">Nome</label><input class="ent" id="pNome" value="${esc(p.nome)}" placeholder="Ex.: Jennifer">
+    <label class="campo">Valor da diária (US$)</label><input class="ent" id="pVal" inputmode="decimal" value="${valTxt(p.valor)}">
+    <label class="campo">Gasto de costume nesta casa (US$)</label><input class="ent" id="pDesp" inputmode="decimal" value="${valTxt(p.despesa)}" placeholder="Ex.: 0">
+    <label class="campo">Telefone (opcional)</label><input class="ent" id="pTel" inputmode="tel" value="${esc(p.tel||"")}" placeholder="(555) 123-4567">
+    <div style="height:14px"></div><button class="btn larg" id="pSalvar">Salvar</button>
+    ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="pApagar">🗑️ Apagar cliente</button>`}`,(corpo)=>{
+    $("#pSalvar",corpo).onclick=()=>{
+      p.nome=$("#pNome",corpo).value.trim(); if(!p.nome){toast("Escreva o nome");return}
+      p.valor=num($("#pVal",corpo).value); p.despesa=num($("#pDesp",corpo).value); p.tel=$("#pTel",corpo).value.trim();
+      const i=D.patroas.findIndex(y=>y.id===p.id); if(i>=0) D.patroas[i]=p; else D.patroas.push(p);
+      salvar(); fecharTudo(); desenhar(); toast("Salvo ✓");
+    };
+    if(!nova) $("#pApagar",corpo).onclick=()=>{
+      const usos=D.diarias.filter(x=>x.patroaId===p.id).length;
+      if(usos){alert(`Este cliente tem ${usos} diárias anotadas. Não dá para apagar.\nSe parou de ir, apague só o dia fixo desse cliente.`);return}
+      if(!confirm("Apagar "+p.nome+"?")) return;
+      D.patroas=D.patroas.filter(y=>y.id!==p.id); D.fixos=D.fixos.filter(f=>f.patroaId!==p.id);
+      salvar(); fecharTudo(); desenhar();
+    };
+  });
+}
+function formFixo(f){
+  const nova=!f; f=f?{...f,dias:[...f.dias]}:{id:uid(),patroaId:"",dias:[],valor:0,despesa:0,inicio:hojeStr(),fim:null,ativo:true,geradoAte:null};
+  const ordem=[1,2,3,4,5,6,0];
+  abrirFolha(nova?"Novo dia fixo":"Mudar dia fixo",`
+    <label class="campo">Cliente</label><select class="ent" id="xPat">${opcoesPatroa(f.patroaId)}</select>
+    <label class="campo">Quais dias da semana?</label>
+    <div class="chips">${ordem.map(d=>`<button type="button" class="chip ${f.dias.includes(d)?"on":""}" data-d="${d}">${SEMANA[d]}</button>`).join("")}</div>
+    <label class="campo">Valor da diária (US$)</label><input class="ent" id="xVal" inputmode="decimal" value="${valTxt(f.valor)}" placeholder="Ex.: 150">
+    <label class="campo">Gasto nesta casa (US$)</label><input class="ent" id="xDesp" inputmode="decimal" value="${valTxt(f.despesa)}" placeholder="Ex.: 10">
+    <label class="campo">Começa em</label><input class="ent" type="date" id="xIni" value="${f.inicio}">
+    <p class="dica">Os dias ficam marcados no calendário. Quando você for, toque em <b>✓ Fui</b>. Se não for, <b>✕ Não fui</b>.</p>
+    <div style="height:8px"></div><button class="btn larg" id="xSalvar">Salvar</button>
+    ${nova?"":`<div style="height:10px"></div><button class="btn verm larg" id="xApagar">Parar este dia fixo</button>`}`,(corpo)=>{
+    escolherPatroaNova($("#xPat",corpo),p=>{ if(p){ if(p.valor&&!num($("#xVal",corpo).value)) $("#xVal",corpo).value=valTxt(p.valor); if(p.despesa&&!num($("#xDesp",corpo).value)) $("#xDesp",corpo).value=valTxt(p.despesa);} });
+    $$(".chip",corpo).forEach(b=>b.onclick=()=>{const d=+b.dataset.d; const i=f.dias.indexOf(d); if(i>=0)f.dias.splice(i,1); else f.dias.push(d); b.classList.toggle("on")});
+    $("#xSalvar",corpo).onclick=()=>{
+      const pid=$("#xPat",corpo).value; if(!pid||pid==="__nova"){toast("Escolha o cliente");return}
+      if(!f.dias.length){toast("Escolha pelo menos um dia");return}
+      const v=num($("#xVal",corpo).value); if(!v){toast("Coloque o valor");return}
+      f.patroaId=pid; f.valor=v; f.despesa=num($("#xDesp",corpo).value); f.inicio=$("#xIni",corpo).value||hojeStr();
+      const p=patroa(pid); if(p&&!p.valor){p.valor=v;p.despesa=f.despesa}
+      if(!nova){ limparFuturasDoFixo(f.id); }
+      // recomeça a marcação a partir de hoje (ou do início, se for depois)
+      const h=hojeStr(); f.geradoAte = somaDias(f.inicio>h?f.inicio:h,-1);
+      const i=D.fixos.findIndex(y=>y.id===f.id); if(i>=0) D.fixos[i]=f; else D.fixos.push(f);
+      salvar(); garantirGerado(mesVis.a,mesVis.m); fecharTudo(); desenhar(); toast("Dia fixo salvo ✓");
+    };
+    if(!nova) $("#xApagar",corpo).onclick=()=>{
+      if(!confirm("Parar este dia fixo? As diárias que já passaram continuam anotadas; as futuras ainda não feitas saem do calendário.")) return;
+      limparFuturasDoFixo(f.id); const o=D.fixos.find(y=>y.id===f.id); if(o){o.ativo=false;o.fim=somaDias(hojeStr(),-1)}
+      salvar(); fecharTudo(); desenhar();
+    };
+  });
+}
+
+/* ============ Backup ============ */
+async function exportarBackup(){
+  D.ultimoBackup=new Date().toISOString(); salvar();
+  const nomeArq=`diarias-deia-backup-${hojeStr()}.json`;
+  const txt=JSON.stringify(D,null,1);
+  const arq=new File([txt],nomeArq,{type:"application/json"});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[arq]})){
+      await navigator.share({files:[arq],title:"Backup Diárias da Deia",text:"Backup das minhas diárias de "+new Date().toLocaleDateString("pt-BR")+". Guarde este arquivo."});
+      toast("Backup pronto ✓"); desenhar(); return;
+    }
+  }catch(e){ if(e && e.name==="AbortError"){ return; } }
+  // sem compartilhar: baixa o arquivo
+  const a=document.createElement("a"); a.href=URL.createObjectURL(arq); a.download=nomeArq; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>alert("O arquivo de backup foi salvo em Downloads/Arquivos.\nMande ele para o seu e-mail para guardar."),400);
+  desenhar();
+}
+function importarBackup(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json,text/plain,*/*";
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const d=JSON.parse(r.result);
+        if(!d || !Array.isArray(d.diarias)) throw new Error("arquivo");
+        const msg=`Backup de ${d.nome||"?"} com ${d.diarias.length} diárias.\n\n`+(D.diarias.length?`ATENÇÃO: isto troca o que está neste celular (${D.diarias.length} diárias) pelo backup.\n\n`:"")+"Recuperar?";
+        if(!confirm(msg)) return;
+        D=Object.assign(novo(),d); migrarCompras(); salvar(); aba="cal"; desenhar(); toast("Backup recuperado ✓");
+      }catch(e){ alert("Este arquivo não é um backup do Diárias da Deia.") }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ============ Instalar / offline ============ */
+let promptInstalar=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault(); promptInstalar=e; if(aba==="mais"&&D.nome) desenhar();});
+if("serviceWorker" in navigator && location.protocol!=="file:"){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && !$("#folhas").children.length) desenhar(); });
+
+migrarCompras();
+gerarGastosFixos();
+desenhar();
+</script>
+</body>
+</html>

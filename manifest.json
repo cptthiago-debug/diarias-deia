@@ -1,0 +1,16 @@
+{
+  "name": "Diárias da Deia",
+  "short_name": "Deia",
+  "description": "Controle das diárias da Deia: o que recebeu, o que falta, quem deve e os gastos do mês.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7fb",
+  "theme_color": "#fce7f3",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -2,3 +2,4 @@
 *.json
 !manifest.json
 *.pdf
+.claude/

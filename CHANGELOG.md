@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 — 16/12/2026
+- O app já começa com as 26 clientes e os dias fixos da Deia (lista de 16/12/2026), sem precisar recuperar backup.
+  Os dados iniciais só entram quando o app está vazio no celular; depois ela muda tudo pelo app.
+- O aviso de backup só aparece depois que houver trabalhos confirmados.
+
 ## 1.2.0 — 16/12/2026
 - Dia fixo com frequência: toda semana, a cada 2 semanas (biweekly) ou a cada 4 semanas, contando a partir do "Começa em".
 - Backup inicial da Deia (26 clientes, 2 fixos semanais e 24 quinzenais) gerado fora do repositório.
